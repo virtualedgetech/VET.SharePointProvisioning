@@ -1,0 +1,10 @@
+List Name,Display Name,Internal Name,Field Type,Allow Multiple Values,Lookup List,Lookup Display Field,Choices,Choice Pillbox Style,Default Value,Include In Default View,Required,Show On New Form,Show On Edit Form,Show On Display Form,Text Mode,Link Label,Allow Attachments,Member Permissions,Access Group Permissions,Initial Data,Column Formatting,List Type
+Task Categories,Category Name,Title,Text,,,,,,,Yes,Yes,Yes,Yes,Yes,,,No,Read,None,No,,GenericList
+Tasks,Task Name,Title,Text,,,,,,,Yes,Yes,Yes,Yes,Yes,,,Yes,Unchanged,None,No,,GenericList
+Tasks,Description,Description,Note,,,,,,,No,No,Yes,Yes,Yes,,,Yes,Unchanged,None,No,,GenericList
+Tasks,Category,Category,Lookup,,Task Categories,Title,,,,Yes,No,Yes,Yes,Yes,,,Yes,Unchanged,None,No,,GenericList
+Tasks,Status,Status,Choice,,,,"Not Started, In Progress, On Hold, Completed, Canceled",Solid,Not Started,Yes,Yes,Yes,Yes,Yes,,,Yes,Unchanged,None,No,,GenericList
+Tasks,Priority,Priority,Choice,,,,"Low, Medium, High, Critical",Outline,Medium,Yes,Yes,Yes,Yes,Yes,,,Yes,Unchanged,None,No,,GenericList
+Tasks,Assigned To,AssignedTo,User,,,,,,,Yes,No,Yes,Yes,Yes,,,Yes,Unchanged,None,No,,GenericList
+Tasks,Due Date,DueDate,Date,,,,,,,Yes,No,Yes,Yes,Yes,,,Yes,Unchanged,None,No,,GenericList
+Tasks,Archived,Archived,Boolean,,,,,,FALSE,No,No,No,Yes,Yes,,,Yes,Unchanged,None,No,,GenericList
