@@ -1,0 +1,30 @@
+# Changelog
+
+Notable changes to VET.SharePointProvisioning are recorded here, with the newest version first.
+
+## 1.0.0 — Unreleased
+
+Initial public release, pending publication. Replace `Unreleased` with the release date when publishing.
+
+### Added
+
+- Local CSV validation for list and field definitions.
+- Provisioning for SharePoint Online generic lists, document libraries, and Events lists.
+- Field configuration, including defaults, required values, form visibility, default-view membership, and multi-value Lookup and User fields.
+- Choice pill formatting with Soft, Solid, and Outline styles, enhanced rich text for Note fields, and friendly URL labels.
+- List permissions for the site's Members group and a specified access group, including list-wide restrictions for contributing only to one's own items.
+- CSV seed-data import using field display names as column headers.
+- Creation and updating of list and library views from CSV definitions.
+- List-item clearing with confirmation and `-WhatIf` support.
+- Sample definitions for Task Categories and Tasks.
+- Installation, interactive app-registration, provisioning, and permission guidance in the README.
+
+### Known limitations
+
+- Existing non-library lists and custom document libraries are skipped unless `-Force` is specified. Editing the definition CSV and rerunning provisioning does not update those existing resources.
+- `-Force` permanently deletes and recreates existing lists and custom libraries, including their contents and configuration, and assigns new list IDs.
+- The default Documents library is preserved only when its URL ends in `/Shared Documents`. Changing that URL is unsupported. Existing fields other than Title are skipped in that library.
+- Application provisioning does not configure document-library permissions or load library content from seed CSV files.
+- Lists and fields must be defined in creation order; lookup targets must exist when their fields are created.
+- Provisioning and seed-data import are not transactional. Completed changes remain if a later operation fails.
+- The `Column Formatting` CSV header is required, but its cell values are unused. Generated formatting is configured through Choice Pillbox Style and Link Label.
