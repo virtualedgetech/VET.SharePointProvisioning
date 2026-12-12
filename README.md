@@ -9,7 +9,7 @@ The module and examples are free to use under the [MIT License](LICENSE). Virtua
 - PowerShell 7.4 or later and a compatible version of [PnP.PowerShell](https://pnp.github.io/powershell/).
 - An existing SharePoint Online site. For the first run, use a test site where the sample list names **Task Categories** and **Tasks** are available.
 - The default Documents library must retain its original URL ending in `/Shared Documents`. Changing that URL is unsupported; changing only its display name does not affect this requirement.
-- A Microsoft Entra application registration configured for interactive PnP sign-in. Have its **Application (client) ID** ready. The registration needs consent for the required delegated SharePoint permissions, and the account you sign in with needs permission to create and configure lists and manage list permissions on the target site. Reuse an appropriately configured registration or follow the [optional setup below](#optional-one-time-app-registration-setup).
+- A Microsoft Entra application registration configured for interactive PnP sign-in. Have its **Application (client) ID** ready. The registration needs consent for the required delegated SharePoint permissions, and the account you sign in with needs permission to create and configure lists and manage list permissions on the target site. Reuse an appropriately configured registration or follow the [setup steps below](#app-registration-for-interactive-sign-in).
 
 ## Install from PowerShell Gallery
 
@@ -33,9 +33,11 @@ Import-Module .\VET.SharePointProvisioning.psd1 -ErrorAction Stop
 Get-Command -Module VET.SharePointProvisioning
 ```
 
-## Optional one-time app registration setup
+## App registration for interactive sign-in
 
-Skip this step if you already have an appropriately configured app registration. Run it after installing PnP.PowerShell, replacing `yourtenant.onmicrosoft.com` with your tenant's domain.
+An Entra app registration is required for interactive sign-in. You can reuse an existing registration configured for interactive PnP sign-in with the delegated SharePoint permissions your provisioning tasks require. You only need to create a registration if you don't already have a suitable one.
+
+To create a registration, run the example below after installing PnP.PowerShell. Replace `yourtenant.onmicrosoft.com` with your tenant's domain.
 
 This example creates a shared PnP administration app registration with delegated Microsoft Graph and SharePoint permissions. These permissions support provisioning and other administrative tasks. Operations run under the signed-in user's identity and require that user to have the necessary permissions.
 
