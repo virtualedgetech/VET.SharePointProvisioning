@@ -11,6 +11,16 @@ The module and examples are free to use under the [MIT License](LICENSE). Virtua
 - The default Documents library must retain its original URL ending in `/Shared Documents`. Changing that URL is unsupported; changing only its display name does not affect this requirement.
 - A Microsoft Entra application registration configured for interactive PnP sign-in. Have its **Application (client) ID** ready. The registration needs consent for the required delegated SharePoint permissions, and the account you sign in with needs permission to create and configure lists and manage list permissions on the target site. Reuse an appropriately configured registration or follow the [optional setup below](#optional-one-time-app-registration-setup).
 
+## Install from PowerShell Gallery
+
+Install the module from [PowerShell Gallery](https://www.powershellgallery.com/packages/VET.SharePointProvisioning) using PowerShell 7.4 or later. `PnP.PowerShell` is installed automatically as a dependency.
+
+```powershell
+Install-Module VET.SharePointProvisioning -Scope CurrentUser
+Import-Module VET.SharePointProvisioning -ErrorAction Stop
+Get-Command -Module VET.SharePointProvisioning
+```
+
 ## Install from source
 
 Clone or download the repository and open PowerShell in the folder containing the module manifest. Install PnP.PowerShell if it is missing, then import the manifest.
@@ -46,12 +56,12 @@ For more information, see the [registration command reference](https://pnp.githu
 
 ## Quick start
 
-The [sample list definition](examples/SampleListDefinitions.csv) creates two related lists: **Task Categories** and **Tasks**. Tasks includes a Category lookup to Task Categories, Status and Priority choices, an Assigned To user field, and a Due Date field. No seed data file is included. Run these commands from the repository root after importing the module.
+The [sample list definition](examples/SampleListDefinitions.csv) creates two related lists: **Task Categories** and **Tasks**. Tasks includes a Category lookup to Task Categories, Status and Priority choices, an Assigned To user field, and a Due Date field. No seed data file is included. Run these commands after importing the module. The sample is included with both the Gallery package and the source repository.
 
 ### Validate the definition
 
 ```powershell
-$exampleFolder = Join-Path (Get-Location).Path 'examples'
+$exampleFolder = Join-Path (Get-Module VET.SharePointProvisioning).ModuleBase 'examples'
 $definitionPath = Join-Path $exampleFolder 'SampleListDefinitions.csv'
 
 if (-not (Test-VETSharePointListDefinition -ListDefinitionPath $definitionPath)) {

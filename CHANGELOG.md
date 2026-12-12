@@ -2,9 +2,9 @@
 
 Notable changes to VET.SharePointProvisioning are recorded here, with the newest version first.
 
-## 1.0.0 — Unreleased
+## 1.0.0 — 2026-12-12
 
-Initial public release, pending publication. Replace `Unreleased` with the release date when publishing.
+Initial public release, available on [PowerShell Gallery](https://www.powershellgallery.com/packages/VET.SharePointProvisioning/1.0.0).
 
 ### Added
 
