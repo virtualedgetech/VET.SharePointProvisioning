@@ -156,8 +156,8 @@ When the module breaks inheritance, it initially copies the existing role assign
 | `Test-VETSharePointListDefinition` | Validates a definition CSV locally and returns a Boolean result. |
 | `New-VETSharePointApplication` | Connects to an existing site, provisions the lists and libraries in a definition, and applies list permissions and seed data where configured. |
 | `New-VETSharePointList` | Creates one list or library from a definition. Returns `$true` after provisioning or `$false` when an existing resource is skipped. |
-| `New-VETSharePointListViews` | Creates or updates list and library views from a view-definition CSV. The application command can invoke it through `-ListViewDefinitionPath`. |
-| `Set-VETSharePointListPermissions` | Configures Members and access-group permissions on a list. |
+| `New-VETSharePointListView` | Creates or updates list and library views from a view-definition CSV. The application command can invoke it through `-ListViewDefinitionPath`. |
+| `Set-VETSharePointListPermission` | Configures Members and access-group permissions on a list. |
 | `Initialize-VETSharePointListData` | Adds rows from a seed CSV to a list. |
 | `Clear-VETSharePointList` | Deletes items while preserving the list and its configuration. Supports `-WhatIf`. |
 

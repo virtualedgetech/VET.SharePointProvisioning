@@ -72,7 +72,7 @@ are used.
 An optional path to a CSV defining list and document library views.
 The file must exist. After list provisioning completes, views are created or
 updated, including views on existing lists skipped during provisioning.
-Referenced lists and fields must exist. See New-VETSharePointListViews for
+Referenced lists and fields must exist. See New-VETSharePointListView for
 the CSV format. Omit this parameter to skip view provisioning.
 
 .PARAMETER ListDataFolderPath
@@ -167,9 +167,10 @@ or recreated non-library lists (GenericList or Events).
 The default SharePoint Documents library is preserved when its URL ends in /Shared Documents.
 
 .OUTPUTS
-System.Void
+Microsoft.SharePoint.Client.List
 
-This function does not return objects to the pipeline.
+Emits list objects from Set-VETSharePointListPermission when permission
+configuration updates list settings. Otherwise, emits no objects.
 
 .NOTES
 Requires PnP.PowerShell.
@@ -212,8 +213,9 @@ original IDs, or undo completed operations.
 .LINK
 https://virtualedgetech.com
 #>
-    
+
     [CmdletBinding()]
+    [OutputType('Microsoft.SharePoint.Client.List')]
     param(
         [Parameter(Mandatory)]
         [uri]$SharePointSiteUrl,
@@ -270,10 +272,10 @@ https://virtualedgetech.com
             $PreviousListName = $CurrentListName
         }
     }
-    
+
     # Process each list in the list definitions file
     foreach ($List in $Lists) {
-        
+
         # Create the list
         $Created = New-VETSharePointList `
             -ListName $List.'List Name' `
@@ -308,7 +310,7 @@ https://virtualedgetech.com
 
         # Apply requested Member and Access Group permissions to the new list.
         if ($List.'Member Permissions' -in @('Read', 'None') -or $List.'Access Group Permissions' -in @('Read', 'Contribute', 'ContributeOwnItems')) {
-            Set-VETSharePointListPermissions -ListName $List.'List Name' `
+            Set-VETSharePointListPermission -ListName $List.'List Name' `
                 -MemberPermissions $MemberPermissions `
                 -AccessGroupPermissions $AccessGroupPermissions `
                 -AccessGroupName $AccessGroupName `
@@ -334,7 +336,7 @@ https://virtualedgetech.com
 
     # Create or update list views
     if (-not [string]::IsNullOrWhiteSpace($ListViewDefinitionPath)) {
-        New-VETSharePointListViews `
+        New-VETSharePointListView `
             -ViewDefinitionPath $ListViewDefinitionPath `
             -Connection $Connection `
             -ErrorAction Stop
@@ -373,6 +375,7 @@ https://virtualedgetech.com
 #>
 
     [CmdletBinding()]
+    [OutputType([bool])]
     param(
         [Parameter(Mandatory)]
         [ValidateNotNullOrEmpty()]
@@ -912,6 +915,7 @@ https://virtualedgetech.com
 #>
 
     [CmdletBinding()]
+    [OutputType([bool])]
     param(
         [Parameter(Mandatory)]
         [ValidateNotNullOrEmpty()]
@@ -947,7 +951,7 @@ https://virtualedgetech.com
     if (-not $ListFields) {
         throw "No definitions were found for list '$ListName' in '$ListDefinitionPath'."
     }
-    
+
     # Get the list so we can check if it exists
     $ExistingList = Get-PnPList -Identity $ListName -Connection $Connection -ErrorAction SilentlyContinue
 
@@ -961,8 +965,8 @@ https://virtualedgetech.com
 
     # Handle non-library lists, including GenericList and Events.
     if ($ListFields[0].'List Type' -ne 'DocumentLibrary') {
-       
-        # If the list exists, delete it if Force was specified   
+
+        # If the list exists, delete it if Force was specified
         if ($null -ne $ExistingList) {
             if (-not $Force) {
                 Write-Verbose "List '$ListName' already exists. Skipping creation."
@@ -971,8 +975,8 @@ https://virtualedgetech.com
             else {
                 Remove-PnPList -Identity $ListName -Connection $Connection -Force -ErrorAction Stop | Out-Null
             }
-        } 
-    
+        }
+
         # Create the list
         New-PnPList -Title $ListName -Template $ListFields[0].'List Type' -Connection $Connection -ErrorAction Stop | Out-Null
 
@@ -996,7 +1000,7 @@ https://virtualedgetech.com
     # Handle document libraries except for the default document library
     elseif (-not $IsDefaultDocumentsLibrary) {
 
-        # If the list exists, delete it if Force was specified   
+        # If the list exists, delete it if Force was specified
         if ($null -ne $ExistingList) {
             if (-not $Force) {
                 Write-Verbose "List '$ListName' already exists. Skipping creation."
@@ -1005,7 +1009,7 @@ https://virtualedgetech.com
             else {
                 Remove-PnPList -Identity $ListName -Connection $Connection -Force -ErrorAction Stop | Out-Null
             }
-        } 
+        }
 
         # Create the document library
         New-PnPList -Title $ListName -Template DocumentLibrary -Connection $Connection -ErrorAction Stop | Out-Null
@@ -1131,7 +1135,7 @@ https://virtualedgetech.com
                 }
             }
         }
-  
+
         # Add all remaining non-lookup fields
         else {
             $Params = @{}
@@ -1140,7 +1144,7 @@ https://virtualedgetech.com
             if ($ListField.'Include In Default View' -eq 'Yes') {
                 $Params['AddToDefaultView'] = $true
             }
-            
+
             if ($ListField.'Field Type' -eq 'Choice') {
                 $Params['Choices'] = @(
                     $ListField.Choices -split ',' |
@@ -1323,7 +1327,7 @@ https://virtualedgetech.com
     return $true
 }
 
-function Set-VETSharePointListPermissions {
+function Set-VETSharePointListPermission {
 
     <#
 .SYNOPSIS
@@ -1383,7 +1387,7 @@ the Microsoft 365 tenant, not only members of the current SharePoint site.
 The active PnP PowerShell connection.
 
 .EXAMPLE
-Set-VETSharePointListPermissions `
+Set-VETSharePointListPermission `
     -ListName 'Requests' `
     -MemberPermissions 'Unchanged' `
     -AccessGroupPermissions 'ContributeOwnItems' `
@@ -1395,7 +1399,7 @@ access to Everyone Except External Users, with item-level restrictions
 limiting users to their own items.
 
 .EXAMPLE
-Set-VETSharePointListPermissions `
+Set-VETSharePointListPermission `
     -ListName 'Application Settings' `
     -MemberPermissions 'Read' `
     -AccessGroupPermissions 'None' `
@@ -1405,7 +1409,7 @@ Configures the Application Settings list with read-only access for
 the site's Members group and no additional Access Group permissions.
 
 .EXAMPLE
-Set-VETSharePointListPermissions `
+Set-VETSharePointListPermission `
     -ListName 'Reference Data' `
     -MemberPermissions 'Unchanged' `
     -AccessGroupPermissions 'None' `
@@ -1414,7 +1418,10 @@ Set-VETSharePointListPermissions `
 Leaves the existing list permissions and inheritance unchanged.
 
 .OUTPUTS
-System.Void
+Microsoft.SharePoint.Client.List
+
+Emits list objects from Set-PnPList when breaking permission inheritance or
+configuring item-level security. Otherwise, emits no objects.
 
 .NOTES
 Requires the PnP.PowerShell module.
@@ -1436,6 +1443,7 @@ Users with elevated permissions may bypass these restrictions.
 #>
 
     [CmdletBinding()]
+    [OutputType('Microsoft.SharePoint.Client.List')]
     param(
         [Parameter(Mandatory)]
         [ValidateNotNullOrEmpty()]
@@ -1635,6 +1643,7 @@ when -Force was used, the original items are not restored.
 #>
 
     [CmdletBinding()]
+    [OutputType([void])]
     param(
         [Parameter(Mandatory)]
         [ValidateNotNullOrEmpty()]
@@ -1761,6 +1770,7 @@ function Clear-VETSharePointList {
     #>
 
     [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'High')]
+    [OutputType([void])]
     param (
         [Parameter(Mandatory = $true)]
         [ValidateNotNullOrEmpty()]
@@ -1793,7 +1803,7 @@ function Clear-VETSharePointList {
         Write-Warning "SharePoint list '$ListName' does not contain any items."
         return
     }
-        
+
     $PreviousConfirmPreference = $ConfirmPreference
 
     try {
@@ -1890,6 +1900,7 @@ function New-ChoicePillFormatting {
     #>
 
     [CmdletBinding()]
+    [OutputType([string])]
     param (
         [Parameter(Mandatory = $true)]
         [string]$Choices,
@@ -2154,6 +2165,7 @@ function New-ChoicePillFormatting {
 
     # Build conditional SharePoint expression
     function New-ChoiceExpression {
+        [OutputType([System.Collections.Hashtable], [string])]
         param (
             [array]$Values,
             [string]$Property,
@@ -2247,7 +2259,7 @@ function New-ChoicePillFormatting {
 }
 
 
-function New-VETSharePointListViews {
+function New-VETSharePointListView {
 
     <#
 .SYNOPSIS
@@ -2289,9 +2301,12 @@ Specifies the path to the CSV file containing the view definitions.
 Specifies the active PnP PowerShell connection to the SharePoint site.
 
 .EXAMPLE
-New-VETSharePointListViews `
+New-VETSharePointListView `
     -ViewDefinitionPath '.\WorkspaceViewDefinitions.csv' `
     -Connection $Connection
+
+.OUTPUTS
+System.Void
 
 .NOTES
 All referenced lists, document libraries, and fields must exist
@@ -2304,6 +2319,7 @@ Requires the PnP.PowerShell module.
 #>
 
     [CmdletBinding()]
+    [OutputType([void])]
     param(
         [Parameter(Mandatory)]
         [ValidateScript({
