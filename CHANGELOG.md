@@ -2,9 +2,7 @@
 
 Notable changes to VET.SharePointProvisioning are recorded here, with the newest version first.
 
-## 1.1.0 — Unreleased
-
-Replace `Unreleased` with the release date when publishing.
+## 1.1.0 — 2026-12-18
 
 ### Added
 
