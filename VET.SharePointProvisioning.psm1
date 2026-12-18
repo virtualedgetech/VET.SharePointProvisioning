@@ -6,7 +6,8 @@ list permissions, and optionally loads initial list data.
 
 .DESCRIPTION
 Connects interactively to a SharePoint Online site using PnP.PowerShell and
-an existing Microsoft Entra application registration.
+an existing Microsoft Entra application registration, or uses an existing
+authenticated PnP.PowerShell connection supplied through Connection.
 
 Creates SharePoint lists and document libraries, including their fields, using
 definitions supplied in a CSV file. Lists and fields must appear in their
@@ -33,7 +34,8 @@ exists, its rows are added to the list. Otherwise, data loading is skipped.
 
 .PARAMETER SharePointSiteUrl
 The URL of the SharePoint Online site where the lists and document libraries
-will be created.
+will be created. Used with ClientId to open an interactive connection.
+Cannot be combined with Connection.
 
 Example:
 https://contoso.sharepoint.com/sites/BusinessApplication
@@ -109,6 +111,18 @@ interactive PnP.PowerShell authentication.
 The application registration and signed-in user must have the permissions
 required to perform the provisioning operations.
 
+Required with SharePointSiteUrl. Cannot be combined with Connection.
+
+.PARAMETER Connection
+An existing authenticated PnP.PowerShell connection to the SharePoint Online
+site where the lists and document libraries will be created, such as one
+returned by Connect-PnPOnline -ReturnConnection.
+
+Use this instead of SharePointSiteUrl and ClientId to reuse a connection or to
+authenticate with a method other than interactive sign-in, such as a
+certificate or managed identity. The connection's identity must have the
+permissions required to perform the provisioning operations.
+
 .PARAMETER Force
 Deletes and recreates existing generic lists and custom document libraries,
 including their contents and configuration, assigning new list IDs.
@@ -166,17 +180,31 @@ or recreated non-library lists (GenericList or Events).
 
 The default SharePoint Documents library is preserved when its URL ends in /Shared Documents.
 
-.OUTPUTS
-Microsoft.SharePoint.Client.List
+.EXAMPLE
+$Connection = Connect-PnPOnline `
+    -Url 'https://contoso.sharepoint.com/sites/BusinessApplication' `
+    -ClientId '00000000-0000-0000-0000-000000000000' `
+    -Interactive `
+    -ReturnConnection
 
-Emits list objects from Set-VETSharePointListPermission when permission
-configuration updates list settings. Otherwise, emits no objects.
+New-VETSharePointApplication `
+    -Connection $Connection `
+    -ListDefinitionPath '.\SharePointLists.csv'
+
+Provisions the lists and document libraries defined in SharePointLists.csv
+using an existing PnP.PowerShell connection instead of opening a new one.
+
+.OUTPUTS
+None. This function does not emit objects. Progress messages are written to the
+host.
 
 .NOTES
 Requires PnP.PowerShell.
 
-Before calling this function, register or identify a Microsoft Entra
-application configured for interactive PnP.PowerShell authentication.
+Before calling this function with SharePointSiteUrl and ClientId, register
+or identify a Microsoft Entra application configured for interactive
+PnP.PowerShell authentication. When Connection is supplied, the function uses
+it as is and does not open a new connection.
 
 The list definition file is validated before provisioning begins.
 The function calls New-VETSharePointList with SkipValidation to avoid
@@ -214,11 +242,15 @@ original IDs, or undo completed operations.
 https://virtualedgetech.com
 #>
 
-    [CmdletBinding()]
-    [OutputType('Microsoft.SharePoint.Client.List')]
+    [CmdletBinding(DefaultParameterSetName = 'Interactive')]
+    [OutputType([void])]
     param(
-        [Parameter(Mandatory)]
+        [Parameter(Mandatory, ParameterSetName = 'Interactive')]
         [uri]$SharePointSiteUrl,
+
+        [Parameter(Mandatory, ParameterSetName = 'Connection')]
+        [PnP.PowerShell.Commands.Base.PnPConnection]
+        $Connection,
 
         [Parameter(Mandatory)]
         [ValidateScript({
@@ -241,7 +273,7 @@ https://virtualedgetech.com
 
         [string]$AccessGroupName = 'EveryoneExceptExternalUsers',
 
-        [Parameter(Mandatory)]
+        [Parameter(Mandatory, ParameterSetName = 'Interactive')]
         [guid]$ClientId,
 
         [switch]$Force
@@ -252,13 +284,16 @@ https://virtualedgetech.com
         throw "List definition validation failed."
     }
 
-    # Connect to the SharePoint site that will host the provisioned application.
-    $Connection = Connect-PnPOnline `
-        -Url $SharePointSiteUrl `
-        -ClientId $ClientId `
-        -Interactive `
-        -ReturnConnection `
-        -ErrorAction Stop
+    # Connect to the SharePoint site that will host the provisioned application,
+    # unless the caller supplied an existing connection.
+    if ($PSCmdlet.ParameterSetName -eq 'Interactive') {
+        $Connection = Connect-PnPOnline `
+            -Url $SharePointSiteUrl `
+            -ClientId $ClientId `
+            -Interactive `
+            -ReturnConnection `
+            -ErrorAction Stop
+    }
 
     # Read the list definitions in their supplied creation order. Rows must be
     # grouped by list, and the first row supplies each list's settings.
@@ -341,6 +376,93 @@ https://virtualedgetech.com
             -Connection $Connection `
             -ErrorAction Stop
     }
+}
+
+function Test-VETSharePointList {
+    <#
+    .SYNOPSIS
+    Checks whether a customer site has the lists and fields required by a solution.
+
+    .DESCRIPTION
+    Reads the List Name and Internal Name columns in the definition CSV.
+    Matches list titles and field internal names on the site and warns about
+    missing requirements. This check does not modify SharePoint.
+
+    .EXAMPLE
+    Test-VETSharePointList -SharePointSiteUrl $siteUrl -ListDefinitionPath $definitionPath -ClientId $clientId
+
+    .OUTPUTS
+    System.Boolean. True when all declared lists and fields are present.
+    #>
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param(
+        [Parameter(Mandatory)]
+        [uri]$SharePointSiteUrl,
+
+        [Parameter(Mandatory)]
+        [ValidateNotNullOrEmpty()]
+        [string]$ListDefinitionPath,
+
+        [Parameter(Mandatory)]
+        [guid]$ClientId
+    )
+
+    $Definitions = @(Import-Csv -LiteralPath $ListDefinitionPath -ErrorAction Stop)
+    if ($Definitions.Count -eq 0) {
+        Write-Warning 'The list definition file contains no definitions.'
+        return $false
+    }
+
+    $Columns = $Definitions[0].PSObject.Properties.Name
+    if ('List Name' -notin $Columns -or 'Internal Name' -notin $Columns) {
+        Write-Warning 'The list definition file must contain List Name and Internal Name columns.'
+        return $false
+    }
+
+    $IsReady = $true
+    $ValidDefinitions = foreach ($Definition in $Definitions) {
+        if ([string]::IsNullOrWhiteSpace($Definition.'List Name') -or
+            [string]::IsNullOrWhiteSpace($Definition.'Internal Name')) {
+            Write-Warning 'Each definition must have a List Name and an Internal Name.'
+            $IsReady = $false
+            continue
+        }
+
+        $Definition
+    }
+
+    if (-not $ValidDefinitions) {
+        return $false
+    }
+
+    $Connection = Connect-PnPOnline -Url $SharePointSiteUrl -ClientId $ClientId -Interactive -ReturnConnection -ErrorAction Stop
+
+    $SiteLists = @{}
+    foreach ($List in (Get-PnPList -Connection $Connection -ErrorAction Stop)) {
+        $SiteLists[$List.Title] = $List.Id
+    }
+
+    foreach ($ListGroup in ($ValidDefinitions | Group-Object -Property 'List Name')) {
+        $ListName = $ListGroup.Name
+        if (-not $SiteLists.ContainsKey($ListName)) {
+            Write-Warning "SharePoint list '$ListName' is missing from the site."
+            $IsReady = $false
+            continue
+        }
+
+        $InternalNames = Get-PnPField -List $SiteLists[$ListName] -Connection $Connection -ErrorAction Stop |
+            Select-Object -ExpandProperty InternalName
+        foreach ($Definition in $ListGroup.Group) {
+            $FieldName = $Definition.'Internal Name'
+            if ($FieldName -notin $InternalNames) {
+                Write-Warning "SharePoint list '$ListName' is missing field '$FieldName'."
+                $IsReady = $false
+            }
+        }
+    }
+
+    return $IsReady
 }
 
 function Test-VETSharePointListDefinition {
@@ -677,12 +799,11 @@ https://virtualedgetech.com
 
             'Note' {
 
-                if ($ListDefinition.'Text Mode' -notin @('', 'Plain', 'Rich', 'Enhanced')) {
+                if ($ListDefinition.'Text Mode' -notin @('', 'Enhanced')) {
                     $Errors.Add("Invalid Text Mode for field '$FieldName' in list '$ListName'.")
                 }
             }
         }
-
         # Allow Multiple Values is supported for Lookup and User fields.
         if ($ListDefinition.'Allow Multiple Values' -eq 'Yes' -and
             $FieldType -notin @('Lookup', 'User')) {
@@ -1238,7 +1359,7 @@ https://virtualedgetech.com
         }
 
         ###########################################################################################################
-        # Handle Note field to support rich text
+        # Handle Note field to support enhanced text
         ###########################################################################################################
         if ($ListField.'Field Type' -eq 'Note' -and $ListField.'Text Mode' -eq 'Enhanced') {
 
@@ -1418,10 +1539,7 @@ Set-VETSharePointListPermission `
 Leaves the existing list permissions and inheritance unchanged.
 
 .OUTPUTS
-Microsoft.SharePoint.Client.List
-
-Emits list objects from Set-PnPList when breaking permission inheritance or
-configuring item-level security. Otherwise, emits no objects.
+None. This function does not emit objects.
 
 .NOTES
 Requires the PnP.PowerShell module.
@@ -1443,7 +1561,7 @@ Users with elevated permissions may bypass these restrictions.
 #>
 
     [CmdletBinding()]
-    [OutputType('Microsoft.SharePoint.Client.List')]
+    [OutputType([void])]
     param(
         [Parameter(Mandatory)]
         [ValidateNotNullOrEmpty()]
@@ -1477,12 +1595,12 @@ Users with elevated permissions may bypass these restrictions.
         -ErrorAction Stop
 
     if (-not $List.HasUniqueRoleAssignments) {
-        Set-PnPList `
+        $null = Set-PnPList `
             -Identity $ListName `
             -BreakRoleInheritance `
             -CopyRoleAssignments `
             -Connection $Connection `
-            -ErrorAction Stop
+            -ErrorAction Stop 
     }
 
     # Configure the site's Members group permissions.
@@ -1528,7 +1646,7 @@ Users with elevated permissions may bypass these restrictions.
                 -Group $MembersGroup.Title `
                 -AddRole 'Read' `
                 -Connection $Connection `
-                -ErrorAction Stop
+                -ErrorAction Stop | Out-Null
         }
     }
 
@@ -1540,7 +1658,7 @@ Users with elevated permissions may bypass these restrictions.
 
             $PermissionLevel = 'Contribute'
 
-            Set-PnPList `
+            $null = Set-PnPList `
                 -Identity $ListName `
                 -ReadSecurity 'AllUsersReadAccessOnItemsTheyCreate' `
                 -WriteSecurity 'WriteOnlyMyItems' `

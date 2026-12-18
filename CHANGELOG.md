@@ -2,6 +2,21 @@
 
 Notable changes to VET.SharePointProvisioning are recorded here, with the newest version first.
 
+## 1.1.0 — Unreleased
+
+Replace `Unreleased` with the release date when publishing.
+
+### Added
+
+- `Test-VETSharePointList` checks that a site has the lists and field internal names required by a definition CSV. It returns a Boolean and warns about each missing list or field without changing SharePoint.
+- `New-VETSharePointApplication` accepts an existing PnP.PowerShell connection through `-Connection`, as an alternative to `-SharePointSiteUrl` and `-ClientId`. Use it to reuse a connection or to authenticate non-interactively, such as with a certificate.
+
+### Changed
+
+- `New-VETSharePointApplication` and `Set-VETSharePointListPermission` no longer write list objects to the pipeline. Both now declare no output.
+- The module now requires PnP.PowerShell 3.5.0 or later.
+- `Test-VETSharePointListDefinition` accepts only a blank value or `Enhanced` for a Note field's `Text Mode`. `Plain` and `Rich` are now reported as errors, matching the values provisioning uses.
+
 ## 1.0.0 — 2026-12-12
 
 Initial public release, available on [PowerShell Gallery](https://www.powershellgallery.com/packages/VET.SharePointProvisioning/1.0.0).

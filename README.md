@@ -88,6 +88,14 @@ $sample = @{
 New-VETSharePointApplication @sample
 ```
 
+To reuse a connection you already have, or to sign in another way such as with a certificate, pass `-Connection` in place of `-SharePointSiteUrl` and `-ClientId`.
+
+```powershell
+$connection = Connect-PnPOnline -Url 'https://contoso.sharepoint.com/sites/TasksTest' -ClientId '00000000-0000-0000-0000-000000000000' -Interactive -ReturnConnection
+
+New-VETSharePointApplication -Connection $connection -ListDefinitionPath $definitionPath -ErrorAction Stop
+```
+
 ### Verify the example
 
 Open **Site contents** and confirm that **Task Categories** and **Tasks** were created. Both lists start empty. Using an account with permission to add Task Categories items, create a category such as **General**. In **Tasks**, open a new item form and confirm that the **Category** lookup offers General, **Status** defaults to Not Started, and **Priority** defaults to Medium. The sample's **Assigned To** field accepts one user; set its `Allow Multiple Values` cell to `Yes` before provisioning if you want multiple users.
@@ -166,7 +174,8 @@ When the module breaks inheritance, it initially copies the existing role assign
 | Command | Purpose |
 | --- | --- |
 | `Test-VETSharePointListDefinition` | Validates a definition CSV locally and returns a Boolean result. |
-| `New-VETSharePointApplication` | Connects to an existing site, provisions the lists and libraries in a definition, and applies list permissions and seed data where configured. |
+| `Test-VETSharePointList` | Checks that the target site has the list titles and field internal names required by the definition CSV. Returns a Boolean and warns about missing lists and fields. |
+| `New-VETSharePointApplication` | Connects to an existing site (or uses a supplied PnP connection), provisions the lists and libraries in a definition, and applies list permissions and seed data where configured. |
 | `New-VETSharePointList` | Creates one list or library from a definition. Returns `$true` after provisioning or `$false` when an existing resource is skipped. |
 | `New-VETSharePointListView` | Creates or updates list and library views from a view-definition CSV. The application command can invoke it through `-ListViewDefinitionPath`. |
 | `Set-VETSharePointListPermission` | Configures Members and access-group permissions on a list. |
@@ -177,6 +186,7 @@ Use built-in help for parameters and examples.
 
 ```powershell
 Get-Help Test-VETSharePointListDefinition -Full
+Get-Help Test-VETSharePointList -Full
 Get-Help New-VETSharePointApplication -Full
 Get-Help New-VETSharePointList -Examples
 ```

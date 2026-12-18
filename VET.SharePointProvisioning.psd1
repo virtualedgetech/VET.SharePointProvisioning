@@ -12,7 +12,7 @@
 RootModule = 'VET.SharePointProvisioning.psm1'
 
 # Version number of this module.
-ModuleVersion = '1.0.0'
+ModuleVersion = '1.1.0'
 
 # Supported PSEditions
 CompatiblePSEditions = @('Core')
@@ -51,7 +51,9 @@ PowerShellVersion = '7.4'
 # ProcessorArchitecture = ''
 
 # Modules that must be imported into the global environment prior to importing this module
-RequiredModules = @('PnP.PowerShell')
+RequiredModules = @(
+    @{ ModuleName = 'PnP.PowerShell'; ModuleVersion = '3.5.0' }
+)
 
 # Assemblies that must be loaded prior to importing this module
 # RequiredAssemblies = @()
@@ -70,7 +72,8 @@ RequiredModules = @('PnP.PowerShell')
 
 # Functions to export from this module, for best performance, do not use wildcards and do not delete the entry, use an empty array if there are no functions to export.
 FunctionsToExport = 'New-VETSharePointList', 'Set-VETSharePointListPermission','Initialize-VETSharePointListData',
-               'Clear-VETSharePointList','New-VetSharePointApplication','Test-VETSharePointListDefinition','New-VETSharePointListView'
+               'Clear-VETSharePointList','New-VetSharePointApplication','Test-VETSharePointListDefinition','New-VETSharePointListView',
+               'Test-VETSharePointList'
 
 # Cmdlets to export from this module, for best performance, do not use wildcards and do not delete the entry, use an empty array if there are no cmdlets to export.
 CmdletsToExport = @()
@@ -108,7 +111,7 @@ PrivateData = @{
         # IconUri = ''
 
         # ReleaseNotes of this module
-        ReleaseNotes = 'Initial public release.'
+        ReleaseNotes = 'Adds Test-VETSharePointList and a -Connection option for New-VETSharePointApplication; requires PnP.PowerShell 3.5.0. See CHANGELOG.md for details.'
 
         # Prerelease string of this module
         # Prerelease = ''
