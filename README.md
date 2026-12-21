@@ -222,9 +222,11 @@ Virtual Edge Tech offers fixed-scope installation for organizations that want he
 
 ## Documentation and support
 
+Problems and enhancement requests are tracked on the Virtual Edge Tech website, not in GitHub Issues.
+
 - [Application user guides](https://virtualedgetech.com/resources/application-user-guides)
 - [Training videos](https://virtualedgetech.com/resources/training-videos)
-- [FAQs and help](https://virtualedgetech.com/resources/faqs-and-help)
+- [FAQs and help](https://virtualedgetech.com/support/faqs)
 - [Known issues](https://virtualedgetech.com/support/known-issues)
 - [Report a problem](https://virtualedgetech.com/support/report-a-problem)
 - [Request an enhancement](https://virtualedgetech.com/support/request-an-enhancement)
